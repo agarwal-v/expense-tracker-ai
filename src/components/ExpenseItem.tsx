@@ -39,6 +39,11 @@ export default function ExpenseItem({
           >
             {expense.category}
           </span>
+          {expense.cardName && (
+            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">
+              {expense.cardName}
+            </span>
+          )}
           <span className="text-xs text-gray-400">{formatDate(expense.date)}</span>
         </div>
       </div>

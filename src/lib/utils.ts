@@ -1,4 +1,4 @@
-import { Expense, Category, CATEGORIES } from "@/types";
+import { Expense, Category, CATEGORIES, DatePreset, DateRange } from "@/types";
 
 export function formatCurrency(amount: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -104,12 +104,13 @@ export function getDailySpending(
 }
 
 export function exportToCSV(expenses: Expense[]): void {
-  const headers = ["Date", "Category", "Description", "Amount"];
+  const headers = ["Date", "Category", "Description", "Amount", "Card"];
   const rows = expenses.map((e) => [
     e.date,
     e.category,
     `"${e.description.replace(/"/g, '""')}"`,
     e.amount.toFixed(2),
+    e.cardName ? `"${e.cardName.replace(/"/g, '""')}"` : "",
   ]);
 
   const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join(
@@ -126,4 +127,79 @@ export function exportToCSV(expenses: Expense[]): void {
 
 export function cn(...classes: (string | boolean | undefined)[]): string {
   return classes.filter(Boolean).join(" ");
+}
+
+export function getDateRangeForPreset(preset: DatePreset): DateRange {
+  const now = new Date();
+  const todayStr = now.toISOString().split("T")[0];
+
+  switch (preset) {
+    case "today":
+      return { start: todayStr, end: todayStr };
+
+    case "yesterday": {
+      const yesterday = new Date(now);
+      yesterday.setDate(yesterday.getDate() - 1);
+      const str = yesterday.toISOString().split("T")[0];
+      return { start: str, end: str };
+    }
+
+    case "thisWeek": {
+      const dayOfWeek = now.getDay();
+      const startOfWeek = new Date(now);
+      startOfWeek.setDate(now.getDate() - dayOfWeek);
+      return {
+        start: startOfWeek.toISOString().split("T")[0],
+        end: todayStr,
+      };
+    }
+
+    case "last7Days": {
+      const start = new Date(now);
+      start.setDate(now.getDate() - 6);
+      return {
+        start: start.toISOString().split("T")[0],
+        end: todayStr,
+      };
+    }
+
+    case "thisMonth":
+      return {
+        start: new Date(now.getFullYear(), now.getMonth(), 1)
+          .toISOString()
+          .split("T")[0],
+        end: todayStr,
+      };
+
+    case "lastMonth": {
+      const firstOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const lastOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+      return {
+        start: firstOfLastMonth.toISOString().split("T")[0],
+        end: lastOfLastMonth.toISOString().split("T")[0],
+      };
+    }
+
+    case "last30Days": {
+      const start = new Date(now);
+      start.setDate(now.getDate() - 29);
+      return {
+        start: start.toISOString().split("T")[0],
+        end: todayStr,
+      };
+    }
+
+    default:
+      return { start: "", end: "" };
+  }
+}
+
+export function getUniqueCardNames(expenses: Expense[]): string[] {
+  const cards = new Set<string>();
+  for (const expense of expenses) {
+    if (expense.cardName) {
+      cards.add(expense.cardName);
+    }
+  }
+  return Array.from(cards).sort();
 }

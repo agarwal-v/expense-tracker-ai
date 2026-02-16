@@ -1,17 +1,39 @@
 "use client";
 
 import { useExpenses } from "@/context/ExpenseContext";
-import { CATEGORIES, Category } from "@/types";
+import { CATEGORIES, Category, DatePreset } from "@/types";
+import { getDateRangeForPreset, getUniqueCardNames } from "@/lib/utils";
+import DatePresetChips from "./DatePresetChips";
 
 export default function FilterBar() {
   const { filters, setFilters, resetFilters, filteredExpenses, expenses } =
     useExpenses();
 
+  const cardNames = getUniqueCardNames(expenses);
+
   const hasActiveFilters =
     filters.category !== "All" ||
     filters.dateRange.start ||
     filters.dateRange.end ||
-    filters.searchQuery;
+    filters.searchQuery ||
+    filters.cardName ||
+    filters.activePreset;
+
+  function handlePresetSelect(preset: DatePreset) {
+    if (preset) {
+      const dateRange = getDateRangeForPreset(preset);
+      setFilters({ dateRange, activePreset: preset });
+    } else {
+      setFilters({ dateRange: { start: "", end: "" }, activePreset: "" });
+    }
+  }
+
+  function handleManualDateChange(field: "start" | "end", value: string) {
+    setFilters({
+      dateRange: { ...filters.dateRange, [field]: value },
+      activePreset: "",
+    });
+  }
 
   return (
     <div className="space-y-3">
@@ -39,6 +61,12 @@ export default function FilterBar() {
         />
       </div>
 
+      {/* Date preset chips */}
+      <DatePresetChips
+        activePreset={filters.activePreset}
+        onSelect={handlePresetSelect}
+      />
+
       <div className="flex flex-wrap gap-3">
         {/* Category filter */}
         <select
@@ -56,26 +84,34 @@ export default function FilterBar() {
           ))}
         </select>
 
+        {/* Card filter */}
+        {cardNames.length > 0 && (
+          <select
+            value={filters.cardName}
+            onChange={(e) => setFilters({ cardName: e.target.value })}
+            className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 transition-colors"
+          >
+            <option value="">All Cards</option>
+            {cardNames.map((card) => (
+              <option key={card} value={card}>
+                {card}
+              </option>
+            ))}
+          </select>
+        )}
+
         {/* Date range */}
         <input
           type="date"
           value={filters.dateRange.start}
-          onChange={(e) =>
-            setFilters({
-              dateRange: { ...filters.dateRange, start: e.target.value },
-            })
-          }
+          onChange={(e) => handleManualDateChange("start", e.target.value)}
           className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 transition-colors"
           placeholder="Start date"
         />
         <input
           type="date"
           value={filters.dateRange.end}
-          onChange={(e) =>
-            setFilters({
-              dateRange: { ...filters.dateRange, end: e.target.value },
-            })
-          }
+          onChange={(e) => handleManualDateChange("end", e.target.value)}
           className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 transition-colors"
           placeholder="End date"
         />

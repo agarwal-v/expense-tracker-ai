@@ -12,9 +12,10 @@ interface ExpenseFormProps {
 
 const emptyForm: ExpenseFormData = {
   amount: "",
-  category: "Food",
+  category: "Dining",
   description: "",
   date: getToday(),
+  cardName: "",
 };
 
 export default function ExpenseForm({
@@ -118,7 +119,7 @@ export default function ExpenseForm({
         <label className="block text-sm font-medium text-gray-700 mb-1">
           Category
         </label>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
@@ -186,6 +187,24 @@ export default function ExpenseForm({
         {touched.date && errors.date && (
           <p className="text-red-500 text-xs mt-1">{errors.date}</p>
         )}
+      </div>
+
+      {/* Card Name (optional) */}
+      <div>
+        <label
+          htmlFor="cardName"
+          className="block text-sm font-medium text-gray-700 mb-1"
+        >
+          Card <span className="text-gray-400 font-normal">(optional)</span>
+        </label>
+        <input
+          id="cardName"
+          type="text"
+          placeholder="e.g., Chase Sapphire"
+          value={form.cardName || ""}
+          onChange={(e) => setForm({ ...form, cardName: e.target.value })}
+          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 transition-colors"
+        />
       </div>
 
       <button

@@ -2,17 +2,47 @@
 
 import { useState } from "react";
 import { useExpenses } from "@/context/ExpenseContext";
-import { Expense, ExpenseFormData } from "@/types";
+import { Expense, ExpenseFormData, SortConfig } from "@/types";
 import ExpenseItem from "./ExpenseItem";
 import ExpenseForm from "./ExpenseForm";
 import FilterBar from "./FilterBar";
+import SortControls from "./SortControls";
+import PdfImportModal from "./PdfImportModal";
 import Modal from "./Modal";
 import { exportToCSV, formatCurrency, getTotalSpending } from "@/lib/utils";
 
+function sortExpenses(expenses: Expense[], config: SortConfig): Expense[] {
+  const sorted = [...expenses];
+  const dir = config.direction === "asc" ? 1 : -1;
+
+  sorted.sort((a, b) => {
+    switch (config.field) {
+      case "date": {
+        const cmp = a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt);
+        return cmp * dir;
+      }
+      case "amount":
+        return (a.amount - b.amount) * dir;
+      case "card": {
+        const cardA = a.cardName || "";
+        const cardB = b.cardName || "";
+        const cmp = cardA.localeCompare(cardB) || a.date.localeCompare(b.date);
+        return cmp * dir;
+      }
+      default:
+        return 0;
+    }
+  });
+
+  return sorted;
+}
+
 export default function ExpenseList() {
-  const { filteredExpenses, updateExpense, deleteExpense } = useExpenses();
+  const { filteredExpenses, updateExpense, deleteExpense, sortConfig, setSortConfig } =
+    useExpenses();
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [showPdfImport, setShowPdfImport] = useState(false);
 
   function handleEdit(expense: Expense) {
     setEditingExpense(expense);
@@ -36,9 +66,11 @@ export default function ExpenseList() {
     }
   }
 
-  const sorted = [...filteredExpenses].sort(
-    (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)
-  );
+  function handleSortChange(config: SortConfig) {
+    setSortConfig(config);
+  }
+
+  const sorted = sortExpenses(filteredExpenses, sortConfig);
 
   return (
     <div className="space-y-4">
@@ -52,10 +84,10 @@ export default function ExpenseList() {
             </span>
           )}
         </h2>
-        {filteredExpenses.length > 0 && (
+        <div className="flex items-center gap-2">
           <button
-            onClick={() => exportToCSV(filteredExpenses)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors"
+            onClick={() => setShowPdfImport(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors"
           >
             <svg
               className="w-3.5 h-3.5"
@@ -67,15 +99,40 @@ export default function ExpenseList() {
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"
+                d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m6.75 12-3-3m0 0-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
               />
             </svg>
-            Export CSV
+            Import PDF
           </button>
-        )}
+          {filteredExpenses.length > 0 && (
+            <button
+              onClick={() => exportToCSV(filteredExpenses)}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors"
+            >
+              <svg
+                className="w-3.5 h-3.5"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"
+                />
+              </svg>
+              Export CSV
+            </button>
+          )}
+        </div>
       </div>
 
       <FilterBar />
+
+      {filteredExpenses.length > 0 && (
+        <SortControls sortConfig={sortConfig} onSort={handleSortChange} />
+      )}
 
       {sorted.length === 0 ? (
         <div className="text-center py-16">
@@ -126,6 +183,7 @@ export default function ExpenseList() {
               category: editingExpense.category,
               description: editingExpense.description,
               date: editingExpense.date,
+              cardName: editingExpense.cardName || "",
             }}
             submitLabel="Save Changes"
           />
@@ -157,6 +215,12 @@ export default function ExpenseList() {
           </button>
         </div>
       </Modal>
+
+      {/* PDF Import Modal */}
+      <PdfImportModal
+        isOpen={showPdfImport}
+        onClose={() => setShowPdfImport(false)}
+      />
     </div>
   );
 }

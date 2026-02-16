@@ -1,35 +1,51 @@
 export type Category =
-  | "Food"
+  | "Dining"
+  | "Groceries"
   | "Transportation"
   | "Entertainment"
   | "Shopping"
   | "Bills"
+  | "Housing"
+  | "Travel"
+  | "Health"
   | "Other";
 
 export const CATEGORIES: Category[] = [
-  "Food",
+  "Dining",
+  "Groceries",
   "Transportation",
   "Entertainment",
   "Shopping",
   "Bills",
+  "Housing",
+  "Travel",
+  "Health",
   "Other",
 ];
 
 export const CATEGORY_COLORS: Record<Category, string> = {
-  Food: "#f97316",
+  Dining: "#f97316",
+  Groceries: "#22c55e",
   Transportation: "#3b82f6",
   Entertainment: "#a855f7",
   Shopping: "#ec4899",
   Bills: "#eab308",
+  Housing: "#0ea5e9",
+  Travel: "#14b8a6",
+  Health: "#ef4444",
   Other: "#6b7280",
 };
 
 export const CATEGORY_ICONS: Record<Category, string> = {
-  Food: "🍽️",
+  Dining: "🍽️",
+  Groceries: "🛒",
   Transportation: "🚗",
   Entertainment: "🎬",
   Shopping: "🛍️",
   Bills: "📄",
+  Housing: "🏠",
+  Travel: "✈️",
+  Health: "💊",
   Other: "📌",
 };
 
@@ -40,6 +56,7 @@ export interface Expense {
   description: string;
   date: string; // ISO date string YYYY-MM-DD
   createdAt: string; // ISO datetime string
+  cardName?: string;
 }
 
 export interface ExpenseFormData {
@@ -47,6 +64,7 @@ export interface ExpenseFormData {
   category: Category;
   description: string;
   date: string;
+  cardName?: string;
 }
 
 export interface DateRange {
@@ -54,8 +72,41 @@ export interface DateRange {
   end: string;
 }
 
+export type DatePreset =
+  | "today"
+  | "yesterday"
+  | "thisWeek"
+  | "last7Days"
+  | "thisMonth"
+  | "lastMonth"
+  | "last30Days"
+  | "";
+
+export type SortField = "date" | "amount" | "card";
+export type SortDirection = "asc" | "desc";
+
+export interface SortConfig {
+  field: SortField;
+  direction: SortDirection;
+}
+
 export interface Filters {
   category: Category | "All";
   dateRange: DateRange;
   searchQuery: string;
+  cardName: string;
+  activePreset: DatePreset;
+}
+
+export interface ParsedTransaction {
+  date: string;
+  description: string;
+  amount: number;
+  category: Category;
+  included: boolean;
+}
+
+export interface PdfImportResult {
+  transactions: ParsedTransaction[];
+  cardName: string;
 }
