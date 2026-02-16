@@ -53,9 +53,16 @@ export default function RecentExpenses() {
                 <p className="text-sm font-medium text-gray-900 truncate">
                   {expense.description}
                 </p>
-                <p className="text-xs text-gray-400">
-                  {formatDate(expense.date)}
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-xs text-gray-400">
+                    {formatDate(expense.date)}
+                  </p>
+                  {expense.cardName && (
+                    <span className="text-xs font-medium px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-600">
+                      {expense.cardName}
+                    </span>
+                  )}
+                </div>
               </div>
               <p className="text-sm font-semibold text-gray-900 shrink-0">
                 {formatCurrency(expense.amount)}
